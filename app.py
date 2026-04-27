@@ -18,33 +18,30 @@ from google.oauth2.service_account import Credentials
 import json
 import os
 
-
-# In[22]:
-
-
+# -------------------------
 # PAGE CONFIG
 # -------------------------
 st.set_page_config(page_title="Privilege Redemption", layout="centered")
 
-
-
-
-# Scope
+# -------------------------
+# GOOGLE CONNECTION
+# -------------------------
 scope = [
-   "https://spreadsheets.google.com/feeds", "https://www.googleapis.com/auth/drive"
+    "https://www.googleapis.com/auth/spreadsheets",
+    "https://www.googleapis.com/auth/drive"
 ]
 
-# Credentials
-creds = Credentials.from_service_account_file(
-    "dulcet-legend-399102-f14fbfa4bac5.json",
-    scopes=scope
-)
+# ✅ Dual mode (local + deploy)
+if "GOOGLE_CREDENTIALS" in os.environ:
+    creds_dict = json.loads(os.environ["GOOGLE_CREDENTIALS"])
+    creds = Credentials.from_service_account_info(creds_dict, scopes=scope)
+else:
+    creds = Credentials.from_service_account_file("credentials.json", scopes=scope)
 
-# Connect
 client = gspread.authorize(creds)
 
-# Open sheet
-sheet = client.open_by_url("https://docs.google.com/spreadsheets/d/1yUjDA0sKJqpPAERAy6ismSj7scv7cAdo62JDs4KNSAU/edit?usp=sharing")
+# 👉 Paste your Google Sheet URL
+sheet = client.open_by_url("https://docs.google.com/spreadsheets/d/1yUjDA0sKJqpPAERAy6ismSj7scv7cAdo62JDs4KNSAU/edit")
 
 customer_sheet = sheet.worksheet("Customers")
 login_sheet = sheet.worksheet("Store_Login")
@@ -78,7 +75,6 @@ if not st.session_state.login:
 
         for row in data:
             if row['Store_Code'] == user and str(row['Password']) == password:
-
                 st.session_state.login = True
                 st.session_state.store = user
                 st.session_state.role = str(row['Role']).strip().upper()
@@ -93,7 +89,7 @@ if not st.session_state.login:
 # -------------------------
 else:
 
-    # Logout button
+    # Logout
     if st.button("Logout"):
         st.session_state.login = False
         st.rerun()
@@ -131,12 +127,10 @@ else:
 
                 # ✅ UI CONTROL BASED ON STATUS
                 if details['Redeemed'] == "YES":
-
                     st.error("Already Redeemed ❌")
                     st.button("Already Redeemed", disabled=True)
 
                 else:
-
                     if st.button("Redeem"):
 
                         now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -182,4 +176,3 @@ else:
     # =====================
     else:
         st.error("Role not defined properly. Contact admin ❌")
-
